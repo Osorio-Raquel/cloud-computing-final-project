@@ -1,0 +1,100 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: kkbets-mongodb
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    volumes:
+      - kkbets_mongo_data:/data/db
+    networks:
+      - kkbets_net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: kkbets-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - kkbets_redis_data:/data
+    networks:
+      - kkbets_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    container_name: kkbets-backend
+    restart: unless-stopped
+    ports:
+      - "3333:3333"
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      DEMO_MODE: "true"
+      AUTO_SEED: "true"
+      MONGODB_URI: mongodb://mongodb:27017/KKBetsEsports
+      REDIS_URL: redis://redis:6379
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-kkbets_docker_change_me_in_production_secret_32}
+      COOKIE_SECURE: "false"
+      APP_URL: http://localhost:8080
+      CORS_ORIGINS: http://localhost:8080,http://localhost:4200
+      INITIAL_VIRTUAL_POINTS: 10000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kkbets.esports}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-KKBetsAdmin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      GOOGLE_API_CLIENT: ${GOOGLE_API_CLIENT:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PANDASCORE_API_KEY: ${PANDASCORE_API_KEY:-}
+      RIOT_API_KEY: ${RIOT_API_KEY:-}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - kkbets_net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3333/api/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    container_name: kkbets-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - kkbets_net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+networks:
+  kkbets_net:
+    driver: bridge
+
+volumes:
+  kkbets_mongo_data:
+  kkbets_redis_data:

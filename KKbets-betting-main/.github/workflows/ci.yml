@@ -1,0 +1,52 @@
+name: CI — Build, Test & Docker Validation
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build-and-test:
+    name: Build & Automated Tests (Backend + Frontend)
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build production bundles (API + Frontend)
+        run: npm run build
+
+      - name: Run Backend Integration & Security Tests
+        env:
+          NODE_ENV: test
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/KKBetsEsports_CI_Test
+          JWT_PRIVATE_KEY: ci_test_jwt_secret_key_do_not_use_in_prod
+        run: npm run test:api
+
+      - name: Run Frontend Unit & Component Tests
+        run: npm run test:web
+
+      - name: Validate Docker Compose Configuration
+        run: docker compose config --quiet

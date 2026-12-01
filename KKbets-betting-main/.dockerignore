@@ -1,0 +1,13 @@
+node_modules
+dist
+tmp
+coverage
+.git
+.vscode
+.env
+.env.*
+!.env.example
+docs
+*.log
+*.pdf
+*.pptx
