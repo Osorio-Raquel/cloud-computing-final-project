@@ -5,7 +5,6 @@
   "cpu": "512",
   "memory": "1024",
   "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole",
-  "taskRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/kkbetsBackendTaskRole",
   "containerDefinitions": [
     {
       "name": "kkbets-backend",
@@ -26,15 +25,11 @@
       "secrets": [
         {
           "name": "MONGODB_URI",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:kkbets/prod/mongodb-uri"
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:kkbets/prod/mongodb-uri-e90h1x"
         },
         {
           "name": "JWT_PRIVATE_KEY",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:kkbets/prod/jwt-secret"
-        },
-        {
-          "name": "REDIS_URL",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:kkbets/prod/redis-url"
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:kkbets/prod/jwt-secret-wvuIC7"
         }
       ],
       "healthCheck": {
