@@ -6,8 +6,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
 COPY nx.json workspace.json tsconfig.base.json babel.config.json ./
-COPY libs/api-interfaces ./libs/api-interfaces
-COPY apps/api ./apps/api
+COPY libs ./libs
+COPY apps ./apps
 
 RUN npx nx build api --configuration=production
 

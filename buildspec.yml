@@ -1,0 +1,31 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR
+      - AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - ECR_REGISTRY=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com
+      - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
+  build:
+    commands:
+      - echo Building backend image
+      - docker build -f KKbets-betting-main/docker/backend.Dockerfile -t kkbets-backend:$IMAGE_TAG KKbets-betting-main
+      - docker tag kkbets-backend:$IMAGE_TAG $ECR_REGISTRY/kkbets-backend:$IMAGE_TAG
+      - docker tag kkbets-backend:$IMAGE_TAG $ECR_REGISTRY/kkbets-backend:latest
+      - echo Building frontend image
+      - docker build -f KKbets-betting-main/docker/frontend.Dockerfile -t kkbets-frontend:$IMAGE_TAG KKbets-betting-main
+      - docker tag kkbets-frontend:$IMAGE_TAG $ECR_REGISTRY/kkbets-frontend:$IMAGE_TAG
+      - docker tag kkbets-frontend:$IMAGE_TAG $ECR_REGISTRY/kkbets-frontend:latest
+
+  post_build:
+    commands:
+      - echo Pushing backend image
+      - docker push $ECR_REGISTRY/kkbets-backend:$IMAGE_TAG
+      - docker push $ECR_REGISTRY/kkbets-backend:latest
+      - echo Pushing frontend image
+      - docker push $ECR_REGISTRY/kkbets-frontend:$IMAGE_TAG
+      - docker push $ECR_REGISTRY/kkbets-frontend:latest
+      - echo Build completed successfully

@@ -6,8 +6,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
 COPY nx.json workspace.json tsconfig.base.json babel.config.json ./
-COPY libs/api-interfaces ./libs/api-interfaces
-COPY apps/kkbets ./apps/kkbets
+COPY libs ./libs
+COPY apps ./apps
 
 # Leave NX_APP_API_URL empty so frontend calls same-origin /api proxied by Nginx
 ENV NX_APP_API_URL=
